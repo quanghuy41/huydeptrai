@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LockIn – Study dashboard</title>
+<meta name="claude:search" content="LockIn is a gamified personal study dashboard in Vietnamese. You run a Pomodoro timer, build a daily study streak, earn XP and achievements, see weekly study-time stats and compare minutes with friends on a leaderboard. Looks like a playful game HUD, similar to Duolingo or Forest combined with a focus timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1eeff;--card:#fff;--ink:#1d1646;--mute:#6b6590;--line:#e1dbf7;--pri:#6c4dff;--pri2:#5237d9;--gold:#f5b800;--mint:#12a37a;--hot:#ff5a5f;--track:#e8e3fb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#150f33;--card:#201848;--ink:#f1eeff;--mute:#a79fd6;--line:#32286a;--pri:#8f78ff;--pri2:#a995ff;--gold:#ffc83d;--mint:#2bd9a4;--hot:#ff7479;--track:#2c2262;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#150f33;--card:#201848;--ink:#f1eeff;--mute:#a79fd6;--line:#32286a;--pri:#8f78ff;--pri2:#a995ff;--gold:#ffc83d;--mint:#2bd9a4;--hot:#ff7479;--track:#2c2262;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif}
+h1,h2,h3,.big{font-family:"Bricolage Grotesque",Nunito,system-ui,sans-serif;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:8px 0 16px}
+.logo{font-size:28px;font-weight:800;letter-spacing:-.5px}
+.logo span{color:var(--pri)}
+.hud{flex:1;min-width:240px;display:flex;align-items:center;gap:12px}
+.lvl{width:48px;height:48px;border-radius:14px;background:var(--pri);color:#fff;display:grid;place-items:center;font:800 20px "Bricolage Grotesque",sans-serif;flex:none;transform:rotate(-4deg)}
+.xpbox{flex:1}
+.xpbox small{color:var(--mute);font-weight:700}
+.bar{height:12px;border-radius:99px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .5s}
+.ghost{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-weight:800}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px;min-width:0}
+.timer{grid-column:span 7;text-align:center}
+.side{grid-column:span 5;display:grid;gap:16px;align-content:start}
+.stats{grid-column:span 7}.lb{grid-column:span 5}.ach{grid-column:span 12}
+@media(max-width:860px){.timer,.side,.stats,.lb,.ach{grid-column:span 12}}
+.tabs{display:inline-flex;background:var(--track);border-radius:14px;padding:4px;gap:4px}
+.tabs button{border:0;background:none;padding:8px 14px;border-radius:10px;font-weight:800;color:var(--mute)}
+.tabs button[aria-pressed="true"]{background:var(--pri);color:#fff}
+.ring{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:20px auto 12px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:14}
+.ring .t{stroke:var(--track)}.ring .p{stroke:var(--pri);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.time{position:absolute;inset:0;display:grid;place-content:center;font-size:clamp(48px,14vw,68px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.time small{display:block;font:700 15px Nunito,sans-serif;color:var(--mute);margin-top:8px}
+.subj{width:min(300px,100%);border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;text-align:center}
+.row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.go{border:0;background:var(--pri);color:#fff;font-weight:800;font-size:18px;padding:12px 36px;border-radius:14px;box-shadow:0 4px 0 var(--pri2)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pri2)}
+.hint{color:var(--mute);font-size:13px;margin:12px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.big{font-size:44px;font-weight:800;line-height:1}
+.lab{color:var(--mute);font-weight:700;font-size:14px}
+.flame{color:var(--hot)}
+.days{display:flex;gap:6px;margin-top:12px}
+.days b{flex:1;height:30px;border-radius:8px;background:var(--track);display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.days b.on{background:var(--hot);color:#fff}
+h2{font-size:20px;margin-bottom:12px}
+.chart{display:flex;align-items:flex-end;gap:10px;height:160px;margin-top:8px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:12px;color:var(--mute);font-weight:700}
+.col i{width:100%;background:var(--pri);border-radius:8px 8px 3px 3px;min-height:4px;transition:height .5s}
+.col.today i{background:var(--gold)}
+.sum{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:8px}
+.sum div{font-weight:800;font-size:20px}
+.me{background:var(--track);border-radius:12px}
+.lr{display:flex;align-items:center;gap:10px;padding:8px}
+.rk{width:22px;font-weight:800;color:var(--mute);text-align:center}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.lr .n{flex:1;min-width:0;font-weight:800}
+.lr .n .bar{height:6px;margin-top:4px}.lr .n .bar i{background:var(--mint)}
+.lr .v{font-weight:800;font-size:14px;white-space:nowrap}
+.add{display:flex;gap:8px;margin-top:12px}
+.rm{border:0;background:none;color:var(--mute);font-size:16px;line-height:1;padding:6px 8px;border-radius:8px}
+.rm:hover{color:var(--hot);background:var(--track)}
+.add input{flex:1;min-width:0;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px}
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.a{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:16px;padding:12px;opacity:.55}
+.a.on{opacity:1;border-color:var(--gold)}
+.a .ic{font-size:28px;width:48px;height:48px;border-radius:14px;background:var(--track);display:grid;place-items:center;flex:none;filter:grayscale(1)}
+.a.on .ic{filter:none;background:color-mix(in srgb,var(--gold) 25%,transparent)}
+.a b{display:block}.a span{font-size:13px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:800;transition:transform .35s;z-index:20;max-width:90vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">Lock<span>In</span></div>
+  <div class="hud">
+    <div class="lvl" id="lvl">1</div>
+    <div class="xpbox"><small id="xptxt">0 / 500 XP</small><div class="bar"><i id="xpbar" style="width:0"></i></div></div>
+  </div>
+  <button class="ghost" id="theme" aria-label="Đổi giao diện sáng/tối">🌓</button>
+</header>
+
+<div class="grid">
+  <section class="card timer">
+    <div class="tabs" role="group" aria-label="Chế độ">
+      <button data-m="focus" aria-pressed="true">Tập trung</button>
+      <button data-m="short" aria-pressed="false">Nghỉ ngắn</button>
+      <button data-m="long" aria-pressed="false">Nghỉ dài</button>
+    </div>
+    <div class="ring">
+      <svg viewBox="0 0 200 200"><circle class="t" cx="100" cy="100" r="90"/><circle class="p" id="prog" cx="100" cy="100" r="90"/></svg>
+      <div class="time"><span id="clock">25:00</span><small id="state">Sẵn sàng lock in</small></div>
+    </div>
+    <input class="subj" id="subj" maxlength="30" placeholder="Bạn đang học môn gì?" aria-label="Môn học">
+    <div class="row">
+      <button class="go" id="go">Bắt đầu</button>
+      <button class="ghost" id="reset">Đặt lại</button>
+      <button class="ghost" id="skip" title="Hoàn thành ngay để thử XP và thành tích">Hoàn thành ngay</button>
+    </div>
+    <p class="hint">Mỗi phút tập trung = 10 XP. Phiên nghỉ không tính XP.</p>
+  </section>
+
+  <div class="side">
+    <section class="card">
+      <div class="two">
+        <div><div class="big"><span class="flame">🔥</span> <span id="streak">0</span></div><div class="lab">ngày liên tiếp</div></div>
+        <div><div class="big" id="best">0</div><div class="lab">kỷ lục streak</div></div>
+      </div>
+      <div class="days" id="days" aria-label="7 ngày gần nhất"></div>
+    </section>
+    <section class="card">
+      <div class="two">
+        <div><div class="big" id="today">0</div><div class="lab">phút hôm nay</div></div>
+        <div><div class="big" id="sess">0</div><div class="lab">phiên hoàn thành</div></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card stats">
+    <h2>Thống kê thời gian học</h2>
+    <div class="sum"><div>Tuần này: <span id="wk">0p</span></div><div>Tổng: <span id="tot">0p</span></div><div>Môn nhiều nhất: <span id="top">–</span></div></div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section class="card lb">
+    <h2>Bảng xếp hạng bạn bè</h2>
+    <div id="lb"></div>
+    <div class="add"><input id="fn" maxlength="16" placeholder="Tên bạn bè" aria-label="Tên bạn bè"><button class="ghost" id="fa">Thêm</button></div>
+  </section>
+
+  <section class="card ach">
+    <h2>Thành tích <span class="lab" id="acount"></span></h2>
+    <div class="ag" id="ag"></div>
+  </section>
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const MODES={focus:1500,short:300,long:900},LABEL={focus:"Đang tập trung",short:"Nghỉ ngắn",long:"Nghỉ dài"};
+const XPL=500,C=2*Math.PI*90;
+let S={sessions:[],friends:[{n:"Minh",m:410},{n:"Lan",m:305},{n:"Huy",m:220},{n:"Trang",m:150}],un:{},subj:""};
+try{const r=localStorage.getItem("lockin.v1");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem("lockin.v1",JSON.stringify(S))}catch(e){}};
+const key=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const dayAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+const fmt=m=>m>=60?Math.floor(m/60)+"g "+(m%60)+"p":m+"p";
+const minsOn=k=>S.sessions.filter(s=>s.d===k).reduce((a,s)=>a+s.m,0);
+const total=()=>S.sessions.reduce((a,s)=>a+s.m,0);
+const week=()=>{let t=0;for(let i=0;i<7;i++)t+=minsOn(key(dayAgo(i)));return t};
+function streaks(){
+  const set=new Set(S.sessions.map(s=>s.d));
+  let cur=0,i=set.has(key(dayAgo(0)))?0:1;
+  while(set.has(key(dayAgo(i)))){cur++;i++}
+  const ds=[...set].sort();let best=0,run=0,prev=null;
+  ds.forEach(d=>{const t=new Date(d+"T00:00:00");run=prev&&Math.round((t-prev)/864e5)===1?run+1:1;prev=t;best=Math.max(best,run)});
+  return{cur,best};
+}
+const ACH=[
+ ["🌱","Khởi động","Hoàn thành phiên đầu tiên",()=>S.sessions.length>=1],
+ ["⏱️","Một giờ vàng","Tích lũy 60 phút tập trung",()=>total()>=60],
+ ["📚","Mọt sách","Tích lũy 10 giờ tập trung",()=>total()>=600],
+ ["🔥","Giữ lửa","Streak 3 ngày",()=>streaks().best>=3],
+ ["⚡","Tuần lễ thép","Streak 7 ngày",()=>streaks().best>=7],
+ ["🎯","Một ngày cày","5 phiên trong một ngày",()=>S.sessions.filter(s=>s.d===key(new Date())).length>=5],
+ ["⭐","Lên cấp","Đạt Level 5",()=>level()>=5],
+ ["👑","Số một","Đứng đầu bảng xếp hạng tuần",()=>S.sessions.length>0&&week()>Math.max(...S.friends.map(f=>f.m))]
+];
+const xp=()=>total()*10,level=()=>Math.floor(xp()/XPL)+1;
+let toastT;
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),3200)}
+function checkAch(){ACH.forEach((a,i)=>{if(!S.un[i]&&a[3]()){S.un[i]=1;toast("🏆 Mở khóa: "+a[1])}})}
+
+/* Timer */
+let mode="focus",left=MODES.focus,end=0,tick=null;
+const running=()=>tick!==null;
+function draw(){
+  const m=Math.floor(left/60),s=left%60,t=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+  $("#clock").textContent=t;
+  $("#prog").style.strokeDasharray=C;$("#prog").style.strokeDashoffset=C*(1-left/MODES[mode]);
+  $("#state").textContent=running()?LABEL[mode]:(left===MODES[mode]?"Sẵn sàng lock in":"Đang tạm dừng");
+  $("#go").textContent=running()?"Tạm dừng":(left===MODES[mode]?"Bắt đầu":"Tiếp tục");
+  document.title=running()?t+" · LockIn":"LockIn – Study dashboard";
+}
+function stop(){clearInterval(tick);tick=null}
+function setMode(m){stop();mode=m;left=MODES[m];document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));draw()}
+function update(){left=Math.max(0,Math.round((end-Date.now())/1000));draw();if(left===0)finish()}
+function finish(){
+  stop();
+  if(mode==="focus"){
+    const m=MODES.focus/60;
+    S.sessions.push({d:key(new Date()),m,s:($("#subj").value.trim()||"Tự học")});
+    const before=level();save();checkAch();save();
+    toast("+"+m*10+" XP · phiên hoàn thành 🎉");
+    if(level()>before)setTimeout(()=>toast("🆙 Lên Level "+level()+"!"),3300);
+    renderAll();setMode(S.sessions.filter(s=>s.d===key(new Date())).length%4===0?"long":"short");
+  }else{toast("Hết giờ nghỉ. Quay lại học nào!");setMode("focus")}
+}
+$("#go").onclick=()=>{
+  if(running()){left=Math.max(0,Math.round((end-Date.now())/1000));stop();draw();return}
+  end=Date.now()+left*1000;tick=setInterval(update,250);draw();
+};
+$("#reset").onclick=()=>{stop();left=MODES[mode];draw()};
+$("#skip").onclick=()=>finish();
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$("#subj").value=S.subj||"";
+$("#subj").oninput=e=>{S.subj=e.target.value;save()};
+
+/* Render */
+const COLORS=["#6c4dff","#12a37a","#e8590c","#d6336c","#1c7ed6","#9c36b5"];
+function renderAll(){
+  const x=xp(),l=level(),inLvl=x%XPL;
+  $("#lvl").textContent=l;$("#xptxt").textContent=inLvl+" / "+XPL+" XP · tổng "+x+" XP";$("#xpbar").style.width=inLvl/XPL*100+"%";
+  const st=streaks();$("#streak").textContent=st.cur;$("#best").textContent=st.best;
+  $("#today").textContent=minsOn(key(new Date()));$("#sess").textContent=S.sessions.length;
+  const dn=["CN","T2","T3","T4","T5","T6","T7"];
+  $("#days").innerHTML=[6,5,4,3,2,1,0].map(i=>{const d=dayAgo(i);return '<b class="'+(minsOn(key(d))?"on":"")+'">'+dn[d.getDay()]+"</b>"}).join("");
+  const vals=[6,5,4,3,2,1,0].map(i=>({d:dayAgo(i),m:minsOn(key(dayAgo(i))),t:i===0}));
+  const mx=Math.max(30,...vals.map(v=>v.m));
+  $("#chart").innerHTML=vals.map(v=>'<div class="col'+(v.t?" today":"")+'"><span>'+(v.m?fmt(v.m):"")+'</span><i style="height:'+v.m/mx*100*.8+'%"></i><span>'+dn[v.d.getDay()]+"</span></div>").join("");
+  $("#wk").textContent=fmt(week());$("#tot").textContent=fmt(total());
+  const bySubj={};S.sessions.forEach(s=>bySubj[s.s]=(bySubj[s.s]||0)+s.m);
+  const top=Object.entries(bySubj).sort((a,b)=>b[1]-a[1])[0];$("#top").textContent=top?top[0]:"–";
+  const rows=S.friends.map((f,i)=>({n:f.n,m:f.m,me:false,i})).concat([{n:"Bạn",m:week(),me:true}]).sort((a,b)=>b.m-a.m);
+  const rm=Math.max(1,rows[0].m);
+  $("#lb").innerHTML=rows.map((r,i)=>'<div class="lr'+(r.me?" me":"")+'"><div class="rk">'+(i===0?"👑":i+1)+'</div><div class="av" style="background:'+(r.me?"var(--pri)":COLORS[(r.n.charCodeAt(0)+r.n.length)%COLORS.length])+'">'+r.n[0].toUpperCase()+'</div><div class="n">'+esc(r.n)+'<div class="bar"><i style="width:'+r.m/rm*100+'%"></i></div></div><div class="v">'+fmt(r.m)+"</div>"+(r.me?"":'<button class="rm" data-i="'+r.i+'" aria-label="Xóa '+esc(r.n)+'" title="Xóa bạn">✕</button>')+"</div>").join("");
+  $("#ag").innerHTML=ACH.map((a,i)=>'<div class="a'+(S.un[i]?" on":"")+'"><div class="ic">'+a[0]+"</div><div><b>"+a[1]+"</b><span>"+a[2]+"</span></div></div>").join("");
+  $("#acount").textContent="("+Object.keys(S.un).length+"/"+ACH.length+")";
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function addFriend(){
+  const n=$("#fn").value.trim();if(!n)return;
+  S.friends.push({n,m:60+Math.floor(Math.random()*340)});$("#fn").value="";save();renderAll();toast("Đã thêm "+n+" vào bảng xếp hạng");
+}
+$("#lb").onclick=e=>{const b=e.target.closest(".rm");if(!b)return;const f=S.friends.splice(+b.dataset.i,1)[0];save();renderAll();toast("Đã xóa "+f.n+" khỏi bảng xếp hạng")};
+$("#fa").onclick=addFriend;$("#fn").onkeydown=e=>{if(e.key==="Enter")addFriend()};
+$("#theme").onclick=()=>{
+  const dark=getComputedStyle(document.documentElement).colorScheme==="dark";
+  document.documentElement.dataset.theme=dark?"light":"dark";
+};
+checkAch();save();renderAll();draw();
+</script>
+</body>
+</html>
